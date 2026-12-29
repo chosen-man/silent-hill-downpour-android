@@ -16,6 +16,7 @@ import java.util.List;
 
 import com.fspores.downpour.core.GameData;
 import com.fspores.downpour.core.GameLocation;
+import android.content.Context;
 import com.fspores.downpour.core.CvarsStore;
 import com.fspores.downpour.core.LocaleHelper;
 import com.fspores.downpour.core.Log;
@@ -159,8 +160,15 @@ public class LauncherActivity extends LocaleHelper.LocalizedActivity {
                 tile("📂", R.string.game_location, locationSummary(), v -> pickGameLocation()));
         tileRow(root, 10,
                 tile("📤", R.string.send_logs_short, null, v -> sendLogs()),
-                tile("💬", R.string.telegram, null, v -> openUrl("https://t.me/FSpores")),
-                tile("💜", R.string.support_tile, null, v -> openUrl("https://web.tribute.tg/d/Wtb")));
+                tile("🎨", R.string.icon_tile, currentIcon(this).equals("cover") ? getString(R.string.icon_cover) : getString(R.string.icon_classic), v -> pickIcon()),
+                tile("💬", R.string.telegram, null, v -> openUrl("https://t.me/FSpores")));
+        tileRow(root, 10,
+                tile("💜", R.string.support_tile, null, v -> openUrl("https://web.tribute.tg/d/Wtb")),
+                null, null);
+        // the support tile spans the whole row
+        LinearLayout lastRow = (LinearLayout) root.getChildAt(root.getChildCount() - 1);
+        LinearLayout.LayoutParams sp0 = (LinearLayout.LayoutParams) lastRow.getChildAt(0).getLayoutParams();
+        sp0.weight = 1; lastRow.getChildAt(0).setLayoutParams(sp0);
 
         // GPU line (the hint matters on Adreno 8xx / Mali)
         String model = DriverRepository.gpuModel();
@@ -193,8 +201,8 @@ public class LauncherActivity extends LocaleHelper.LocalizedActivity {
         rp.topMargin = Ui.dp(this, topDp);
         root.addView(row, rp);
         addTile(row, a, 0);
-        addTile(row, b, 10);
-        addTile(row, c, 10);
+        if (b != null) addTile(row, b, 10);
+        if (c != null) addTile(row, c, 10);
         return row;
     }
 
@@ -420,6 +428,47 @@ public class LauncherActivity extends LocaleHelper.LocalizedActivity {
                 })
                 .setPositiveButton(R.string.ok, null)
                 .show();
+    }
+
+    // ---- launcher icon: which activity-alias carries the LAUNCHER entry (classic by default) ----
+
+    private static final String ICON_PREF = "launcher_icon";   // "classic" | "cover"
+    private static final String ALIAS_CLASSIC = "com.fspores.downpour.LauncherClassic";
+    private static final String ALIAS_COVER = "com.fspores.downpour.LauncherCover";
+
+    static String currentIcon(Context c) {
+        String v = c.getSharedPreferences("shd_settings", MODE_PRIVATE).getString(ICON_PREF, "classic");
+        return "cover".equals(v) ? "cover" : "classic";
+    }
+
+    private void pickIcon() {
+        final String[] values = {"classic", "cover"};
+        final String[] labels = {getString(R.string.icon_classic), getString(R.string.icon_cover)};
+        int checked = "cover".equals(currentIcon(this)) ? 1 : 0;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.icon_title)
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    applyIcon(values[which]);
+                    d.dismiss();
+                })
+                .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    /** Enables exactly one alias. The launcher re-reads the icon; the task keeps running. */
+    private void applyIcon(String value) {
+        getSharedPreferences("shd_settings", MODE_PRIVATE).edit().putString(ICON_PREF, value).apply();
+        android.content.pm.PackageManager pm = getPackageManager();
+        pm.setComponentEnabledSetting(new android.content.ComponentName(this, ALIAS_CLASSIC),
+                "classic".equals(value) ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP);
+        pm.setComponentEnabledSetting(new android.content.ComponentName(this, ALIAS_COVER),
+                "cover".equals(value) ? android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        : android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP);
+        Log.i("Icon", "launcher icon: " + value);
+        Toast.makeText(this, getString(R.string.icon_applied), Toast.LENGTH_SHORT).show();
     }
 
     // ---- game language: the Xbox 360 language id the game reads (its own localizations) ----

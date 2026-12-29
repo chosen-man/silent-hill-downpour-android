@@ -17,6 +17,11 @@
     <string name="send_logs_short">📤 Logs</string>
     <string name="telegram">Telegram</string>
     <string name="support_tile">Support</string>
+    <string name="icon_tile">App icon</string>
+    <string name="icon_title">Launcher icon</string>
+    <string name="icon_classic">Classic (doorway)</string>
+    <string name="icon_cover">Cover art (with logo)</string>
+    <string name="icon_applied">Icon changed — the launcher updates it in a moment</string>
     <string name="tile_system_vulkan">System Vulkan</string>
     <string name="drivers">🛠  Vulkan drivers</string>
     <string name="graphics">🎚  Graphics</string>
@@ -109,6 +114,21 @@
     <string name="made_by">Port by %1$s</string>
     <string name="support">Support the development</string>
     <string name="band_detect">Diagnose the band at the bottom of the picture</string>
+    <string name="touch_controls">🎮 On-screen gamepad (touch controls)</string>
+    <string name="touch_controls_sub">Virtual Xbox-layout pad drawn over the game: left stick = movement (floating, appears under the thumb), right stick = camera, A/B/X/Y, LB/RB, Start/Back, D-pad. A physical gamepad keeps working alongside.</string>
+    <string name="touch_edit_layout">✏️  Edit button layout</string>
+    <string name="touch_size">Size of the on-screen buttons</string>
+    <string name="touch_controls_failed">On-screen gamepad: virtual pad failed to attach (see launcher.log)</string>
+    <string name="touch_el_left_stick">Left stick</string>
+    <string name="touch_el_right_stick">Right stick</string>
+    <string name="touch_el_dpad">D-pad</string>
+    <string name="touch_edit_pick">Tap an element — then − / + changes ITS size. Drag to move.</string>
+    <string name="touch_edit_reset_btn">Reset</string>
+    <string name="touch_edit_done">Done</string>
+    <string name="touch_controls_on_toast">On-screen gamepad: on (tap the screen to show it if hidden)</string>
+    <string name="touch_edit_hint">Edit layout: drag the sticks and buttons. Long-press to reset. Positions are saved when you release.</string>
+    <string name="touch_edit_saved">Layout saved</string>
+    <string name="touch_edit_reset">Layout reset to default</string>
     <string name="band_detect_sub">Writes the brightness of the bottom rows of the picture for every resolution step to launcher.log (slows the game down slightly)</string>
     <string name="hint_mali">%1$s — Mali: there is no Turnip for it, the system driver will be used (may not work)</string>
     <string name="hint_powervr">%1$s — PowerVR: there is no Turnip for it, the system driver will be used (may not work)</string>

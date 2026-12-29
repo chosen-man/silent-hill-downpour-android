@@ -16,6 +16,7 @@ import com.fspores.downpour.ui.*;
 public class GraphicsActivity extends LocaleHelper.LocalizedActivity {
 
     private static final int BG = 0xFF0A0A0C;
+    private boolean editing;
     private static final int CARD = 0xFF16161B;
     private static final int TEXT = 0xFFDDDDDD;
     private static final int DIM = 0xFF888888;
@@ -133,6 +134,38 @@ public class GraphicsActivity extends LocaleHelper.LocalizedActivity {
             if (!has) CvarsStore.setStr(this, "tu_debug", ((EditText) v).getText().toString().trim());
         });
 
+        chk(root, R.string.touch_controls, R.string.touch_controls_sub,
+                CvarsStore.get(this, "touch_controls", false),
+                v -> CvarsStore.set(this, "touch_controls", v));
+        // size of the on-screen buttons
+        TextView sizeLabel = new TextView(this);
+        sizeLabel.setText(R.string.touch_size);
+        sizeLabel.setTextSize(14);
+        sizeLabel.setTextColor(TEXT);
+        sizeLabel.setPadding(Ui.dp(this, 0), Ui.dp(this, 8), Ui.dp(this, 0), Ui.dp(this, 2));
+        root.addView(sizeLabel);
+        final String[] SIZES = {"0.8", "1.0", "1.2", "1.4"};
+        final String[] SIZE_LABELS = {"80%", "100%", "120%", "140%"};
+        android.widget.Spinner size = new android.widget.Spinner(this);
+        size.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, SIZE_LABELS));
+        String curSize = CvarsStore.getStr(this, "touch_size", "1.0");
+        int curIdx = 1;
+        for (int i = 0; i < SIZES.length; i++) if (SIZES[i].equals(curSize)) curIdx = i;
+        size.setSelection(curIdx);
+        final boolean[] firstSize = {true};
+        size.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                if (firstSize[0]) { firstSize[0] = false; return; }
+                CvarsStore.setStr(GraphicsActivity.this, "touch_size", SIZES[position]);
+            }
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        root.addView(size);
+        Button edit = Ui.button(this, getString(R.string.touch_edit_layout), Ui.CARD, 14);
+        edit.setOnClickListener(v -> showLayoutEditor());
+        Ui.add(root, edit, 4);
         chk(root, R.string.band_detect, R.string.band_detect_sub,
                 CvarsStore.get(this, "band_detect", false),
                 v -> CvarsStore.set(this, "band_detect", v));
@@ -150,6 +183,100 @@ public class GraphicsActivity extends LocaleHelper.LocalizedActivity {
         root.addView(save);
 
         Ui.showColumn(this, root);
+    }
+
+    /** Back from the full-screen editor: rebuild the settings screen. */
+    @Override
+    public void onBackPressed() {
+        if (editing) { editing = false; buildUi(); return; }
+        super.onBackPressed();
+    }
+
+    /** Full-screen layout editor: the real overlay in edit mode over a dark "game" background.
+     *  Vertical: [pad area] / [−  Element 100%  +] / [Reset] [Done] — the pad never covers the controls. */
+    private void showLayoutEditor() {
+        final LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setBackgroundColor(0xFF06110D);
+        // pad area: everything above the control bars
+        final android.widget.FrameLayout area = new android.widget.FrameLayout(this);
+        final TouchControlsView pad = new TouchControlsView(this);
+        pad.setPreviewOnly(true);
+        area.addView(pad, new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+        column.addView(area, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        pad.post(() -> pad.setEditMode(true));
+        editing = true;
+
+        // per-element size bar
+        final TextView selLabel = new TextView(this);
+        selLabel.setTextColor(TEXT); selLabel.setTextSize(15); selLabel.setGravity(android.view.Gravity.CENTER);
+        selLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); selLabel.setMaxLines(2);
+        final Button minus = Ui.button(this, "−", Ui.CARD, 20);
+        final Button plus = Ui.button(this, "+", Ui.CARD, 20);
+        LinearLayout sizeBar = new LinearLayout(this);
+        sizeBar.setOrientation(LinearLayout.HORIZONTAL);
+        sizeBar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        sizeBar.setBackgroundColor(0xFF101014);
+        sizeBar.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+        sizeBar.addView(minus, new LinearLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 44)));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        slp.setMargins(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+        sizeBar.addView(selLabel, slp);
+        sizeBar.addView(plus, new LinearLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 44)));
+        column.addView(sizeBar);
+
+        // reset / done
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 10));
+        Button reset = Ui.button(this, getString(R.string.touch_edit_reset_btn), Ui.CARD, 14);
+        Button done = Ui.button(this, getString(R.string.touch_edit_done), Ui.ACCENT, 14);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        rp.rightMargin = Ui.dp(this, 6);
+        bar.addView(reset, rp);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        dp.leftMargin = Ui.dp(this, 6);
+        bar.addView(done, dp);
+        column.addView(bar);
+
+        View.OnClickListener resize = v -> {
+            String key = selectedKey != null ? selectedKey : pad.defaultSelection();
+            selectedKey = key;
+            pad.highlight(key);
+            int pct = pad.getSizePercent(key) + (v == plus ? 10 : -10);
+            pad.setSizePercent(key, pct);
+            selLabel.setText(elementName(key) + " · " + pad.getSizePercent(key) + "%");
+            Log.i("TouchEdit", "size " + key + " -> " + pct + "%");
+        };
+        minus.setOnClickListener(resize);
+        plus.setOnClickListener(resize);
+        pad.setEditorListener(key -> {
+            selectedKey = key;
+            selLabel.setText(key == null ? getString(R.string.touch_edit_pick) : elementName(key) + " · " + pad.getSizePercent(key) + "%");
+        });
+        selLabel.setText(getString(R.string.touch_el_left_stick) + " · " + pad.getSizePercent("left") + "%");
+        pad.highlight("left");
+        reset.setOnClickListener(v -> {
+            pad.resetLayoutPublic(); selectedKey = "left"; pad.highlight("left");
+            selLabel.setText(getString(R.string.touch_el_left_stick) + " · " + pad.getSizePercent("left") + "%");
+        });
+        done.setOnClickListener(v -> { pad.savePositionsPublic(); editing = false; buildUi(); });
+        setContentView(column);
+    }
+
+    private String selectedKey;
+
+    private String elementName(String key) {
+        if ("left".equals(key)) return getString(R.string.touch_el_left_stick);
+        if ("right".equals(key)) return getString(R.string.touch_el_right_stick);
+        if ("dpad".equals(key)) return getString(R.string.touch_el_dpad);
+        if (key == null) return "";
+        switch (Integer.parseInt(key.substring(1))) {
+            case 0: return "A"; case 1: return "B"; case 2: return "X"; case 3: return "Y";
+            case 4: return "Back"; case 6: return "Start"; case 9: return "LB"; case 10: return "RB";
+            default: return key;
+        }
     }
 
     private void chk(LinearLayout root, int titleRes, int subRes, boolean val, final Cb cb) {

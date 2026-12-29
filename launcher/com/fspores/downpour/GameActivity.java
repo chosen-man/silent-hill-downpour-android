@@ -3,6 +3,7 @@ package com.fspores.downpour;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.widget.Toast;
 import org.libsdl.app.SDLActivity;
 import java.io.File;
 import java.io.IOException;
@@ -63,6 +64,7 @@ public class GameActivity extends SDLActivity {
         redirectStderrToFile();
         logInputDevices();
         if (CvarsStore.get(this, "fps_overlay", false)) setupFpsOverlay();
+        if (CvarsStore.get(this, "touch_controls", false)) setupTouchControls();
         boolean band = getIntent() != null && getIntent().getBooleanExtra("band_detect", false);
         if (band || CvarsStore.get(this, "band_detect", false)) startBandDetector(0);
     }
@@ -205,8 +207,66 @@ public class GameActivity extends SDLActivity {
     protected void onDestroy() {
         // native global state (SDL/ReX/adrenotools) does not survive reuse
         if (fpsHandler != null) fpsHandler.removeCallbacks(fpsTick);
+        if (touchHandler != null) touchHandler.removeCallbacks(touchShow);
         super.onDestroy();
         android.os.Process.killProcess(android.os.Process.myPid());
+    }
+
+    // ---------- Touch controls ----------
+    private TouchControlsView touchControls;
+
+    private void setupTouchControls() {
+        try {
+            System.loadLibrary(GAME_ID);
+        } catch (Throwable ignored) { }
+        touchControls = new TouchControlsView(this);
+        touchControls.setElevation(50f);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT);
+        ((android.view.ViewGroup) findViewById(android.R.id.content)).addView(touchControls, lp);
+        touchControls.post(() -> {
+            try {
+                touchControls.attach();
+            } catch (Throwable t) {
+                Log.e(TAG, "touch controls: virtual gamepad failed", t);
+                android.widget.Toast.makeText(GameActivity.this, getString(R.string.touch_controls_failed), android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            // SDL builds its own layout after onCreate; keep the pad on top of it
+            ((android.view.ViewGroup) findViewById(android.R.id.content)).bringChildToFront(touchControls);
+            touchControls.bringToFront();
+            Toast.makeText(GameActivity.this, getString(R.string.touch_controls_on_toast), Toast.LENGTH_SHORT).show();
+            Log.i(TAG, "touch controls on (attached=" + touchControls.isAttachedPublic() + ", w=" + touchControls.getWidth() + ")");
+        });
+        Log.i(TAG, "touch controls: overlay created");
+    }
+
+    /** A physical gamepad takes over: the on-screen pad hides while it is in use and comes back
+     *  after a pause or when the pad is disconnected. Touching the screen shows it immediately. */
+    private android.os.Handler touchHandler;
+    private final Runnable touchShow = () -> {
+        if (touchControls != null) touchControls.setSleeping(false);
+    };
+
+    private void physicalPadActive() {
+        if (touchControls == null || touchControls.isSleeping()) return;
+        touchControls.setSleeping(true);
+        if (touchHandler == null) touchHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        touchHandler.removeCallbacks(touchShow);
+        touchHandler.postDelayed(touchShow, 15000);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (event.getDeviceId() != 0 && touchControls != null) physicalPadActive();
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
+        if ((event.getSource() & android.view.InputDevice.SOURCE_JOYSTICK) != 0 && touchControls != null) physicalPadActive();
+        return super.dispatchGenericMotionEvent(event);
     }
 
     // ---------- FPS overlay ----------
