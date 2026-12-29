@@ -23,8 +23,9 @@ ReXGlue SDK (Vulkan, Turnip drivers, dynamic resolution, achievements, EN/RU UI)
 Xbox 360 ISO (or an already extracted game folder) — no game files are included. Install the APK from
 [Releases](../../releases), open the launcher, tap **Import ISO** (or **Import game folder**), optionally
 install a Turnip driver under **Vulkan drivers** (Adreno
-8xx needs a Gen8 build, e.g. StevenMXZ Turnip Gen8 V41), then **PLAY**. Requirements: Android 11+,
-ARM64, Vulkan 1.1+. Gamepad or keyboard required (no touch controls yet). Credits: [CREDITS.md](CREDITS.md).
+8xx needs a Gen8 build, e.g. StevenMXZ Turnip Gen8 V41), then **PLAY**. Controls: an on-screen gamepad
+(Xbox-360 layout, editable: drag, per-element size), a physical gamepad (Bluetooth/USB) or a keyboard.
+Requirements: Android 11+, ARM64, Vulkan 1.1+. Credits: [CREDITS.md](CREDITS.md).
 
 ---
 
@@ -32,6 +33,9 @@ ARM64, Vulkan 1.1+. Gamepad or keyboard required (no touch controls yet). Credit
 
 | | |
 |---|---|
+| 🎮 Управление | **Экранный геймпад** раскладки Xbox 360 (стики, A/B/X/Y, LT/RT, LB/RB, крестовина) — с редактором раскладки: перетаскивание и размер каждого элемента; физический геймпад (Bluetooth/USB) работает параллельно, экранный прячется пока им пользуются; клавиатура |
+| 🗣 Язык игры | Текст и озвучка игры: English, Deutsch, Français, Español, Italiano, Português |
+| 🎨 Иконка | Классическая или обложка с логотипом — плитка «Иконка» на главном экране |
 | 🚀 Запуск | Импорт ISO прямо из лаунчера (XDVDFS/GDFX, 1329 файлов за секунды) или папки с уже распакованной игрой; непонятный файл опознаётся (GOD/UDF/архив/битый дамп) с подсказкой; игра хранится в данных приложения или на карте памяти («Место игры») |
 | 🛠 Драйверы Vulkan | Системный / скачать Turnip (9 репозиториев сообщества) / импорт своего ZIP (ADPKG) или `.so`; автоматический TU_DEBUG под SoC; откат на системный при неудаче |
 | 🎚 Графика | **Динамическое разрешение** (DRS): 3D рендерится на максимальном разрешении, которое держит целевой FPS (30/60), автоматически; present-effect (bilinear/CAS/SGSR); GPU Turbo; асинхронные шейдеры; TU_DEBUG |
@@ -57,7 +61,8 @@ ARM64, Vulkan 1.1+. Gamepad or keyboard required (no touch controls yet). Credit
    Turnip Duo v15.3 из репозитория chendo24) либо импортируйте свой ZIP. Списки в разделе
    свёрнуты — нажмите на заголовок, чтобы раскрыть. Без подходящего драйвера игра может
    падать при первом шейдере.
-4. **«▶ ИГРАТЬ»**. Управление: геймпад (Bluetooth/USB) или клавиатура — тач-управления пока нет.
+4. **«▶ ИГРАТЬ»**. Управление: экранный геймпад (включается в «Графике», раскладка настраивается там же),
+   физический геймпад (Bluetooth/USB) или клавиатура.
 
 Если что-то не работает — **«📤 Отправить логи»** на главном экране упакует `launcher.log`, `shd_last.log`,
 `stderr_copy.log`, `mesa.log` и `shd.toml` в zip в «Загрузках» и откроет «Поделиться» — приложите его к issue.
@@ -66,7 +71,6 @@ ARM64, Vulkan 1.1+. Gamepad or keyboard required (no touch controls yet). Credit
 
 ## Известные ограничения
 
-- Нет тач-управления (в планах).
 - Первые сессии возможны короткие проседания — компиляция шейдеров; кэш пайплайнов
   сохраняется и накапливается между запусками.
 - В некоторых сценах возможны графические дефекты, присущие рантайму ReXGlue.
