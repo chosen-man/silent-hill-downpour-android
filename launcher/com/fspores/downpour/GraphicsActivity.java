@@ -271,6 +271,8 @@ public class GraphicsActivity extends LocaleHelper.LocalizedActivity {
         if ("left".equals(key)) return getString(R.string.touch_el_left_stick);
         if ("right".equals(key)) return getString(R.string.touch_el_right_stick);
         if ("dpad".equals(key)) return getString(R.string.touch_el_dpad);
+        if ("b100".equals(key)) return "LT";
+        if ("b101".equals(key)) return "RT";
         if (key == null) return "";
         switch (Integer.parseInt(key.substring(1))) {
             case 0: return "A"; case 1: return "B"; case 2: return "X"; case 3: return "Y";

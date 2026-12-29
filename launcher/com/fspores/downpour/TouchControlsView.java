@@ -36,6 +36,8 @@ public final class TouchControlsView extends View {
             B_DUP = 11, B_DDOWN = 12, B_DLEFT = 13, B_DRIGHT = 14;
     // SDL_GamepadAxis order
     private static final int A_LX = 0, A_LY = 1, A_RX = 2, A_RY = 3, A_LT = 4, A_RT = 5;
+    // Trigger "buttons" (ids outside the SDL button range): they drive the trigger axes instead.
+    private static final int T_LEFT = 100, T_RIGHT = 101;
 
     private static final float STICK_RADIUS_DP = 66f, KNOB_DP = 34f, BUTTON_DP = 30f, FACE_DP = 42f;
     private static final float DEADZONE = 0.12f;
@@ -98,6 +100,8 @@ public final class TouchControlsView extends View {
         buttons.add(new Button(B_NORTH, "Y", 0.84f, 0.35f, 42f));
         buttons.add(new Button(B_LSHOULDER, "LB", 0.70f, 0.30f, 32f));
         buttons.add(new Button(B_RSHOULDER, "RB", 0.95f, 0.26f, 32f));
+        buttons.add(new Button(T_LEFT, "LT", 0.70f, 0.21f, 32f));
+        buttons.add(new Button(T_RIGHT, "RT", 0.95f, 0.17f, 32f));
         buttons.add(new Button(B_START, "☰", 0.57f, 0.07f, 26f));
         buttons.add(new Button(B_BACK, "▮▮", 0.43f, 0.07f, 26f));
     }
@@ -251,7 +255,7 @@ public final class TouchControlsView extends View {
         e.apply();
         left.homeX = 0.13f; left.homeY = 0.80f; right.homeX = 0.84f; right.homeY = 0.72f;
         left.size = 1f; right.size = 1f; dpad.fx = 0.30f; dpad.fy = 0.63f; dpad.size = 1f;
-        float[][] def = {{0.84f, 0.47f}, {0.93f, 0.54f}, {0.75f, 0.54f}, {0.84f, 0.35f}, {0.70f, 0.30f}, {0.95f, 0.26f}, {0.57f, 0.07f}, {0.43f, 0.07f}};
+        float[][] def = {{0.84f, 0.47f}, {0.93f, 0.54f}, {0.75f, 0.54f}, {0.84f, 0.35f}, {0.70f, 0.30f}, {0.95f, 0.26f}, {0.70f, 0.21f}, {0.95f, 0.17f}, {0.57f, 0.07f}, {0.43f, 0.07f}};
         int i = 0;
         for (Button b : allButtons()) { b.fx = def[i][0]; b.fy = def[i][1]; b.sizeDp = b.defSizeDp; b.cx = getWidth() * b.fx; b.cy = getHeight() * b.fy; b.r = b.sizeDp * density * 0.5f * scale; i++; }
         left.cx = getWidth() * left.homeX; left.cy = getHeight() * left.homeY;
@@ -320,7 +324,7 @@ public final class TouchControlsView extends View {
                 int id = e.getPointerId(i);
                 if (editMode) { if (dragging < 0) editPick(x, y, id); break; }
                 Button b = hitButton(x, y);
-                if (b != null) { b.pointer = id; b.down = true; if (!previewOnly) nativeButton(b.id, true); break; }
+                if (b != null) { b.pointer = id; b.down = true; pressButton(b, true); break; }
                 if (dpad.pointer < 0 && inDpad(x, y)) { dpad.pointer = id; setDpadDir(dpadDir(x, y)); break; }
                 if (hitStick(right, x, y) && right.pointer < 0) { right.pointer = id; moveStick(right, x, y, false); break; }
                 // the left stick is floating: anywhere in the left third of the screen below the D-pad
@@ -348,7 +352,7 @@ public final class TouchControlsView extends View {
                     android.widget.Toast.makeText(getContext(), com.fspores.downpour.R.string.touch_edit_saved, android.widget.Toast.LENGTH_SHORT).show();
                     break;
                 }
-                for (Button b : allButtons()) if (b.pointer == id) { b.pointer = -1; b.down = false; if (!previewOnly) nativeButton(b.id, false); }
+                for (Button b : allButtons()) if (b.pointer == id) { b.pointer = -1; b.down = false; pressButton(b, false); }
                 if (id == dpad.pointer) { dpad.pointer = -1; setDpadDir(-1); }
                 if (id == left.pointer) { left.pointer = -1; resetStick(left); left.cx = getWidth() * left.homeX; left.cy = getHeight() * left.homeY; }
                 if (id == right.pointer) { right.pointer = -1; resetStick(right); }
@@ -374,6 +378,13 @@ public final class TouchControlsView extends View {
     }
 
     private static float snap(float v) { return Math.abs(v) < DEADZONE ? 0f : v; }
+
+    private void pressButton(Button b, boolean down) {
+        if (previewOnly) return;
+        if (b.id == T_LEFT) nativeAxis(A_LT, down ? 1f : 0f);
+        else if (b.id == T_RIGHT) nativeAxis(A_RT, down ? 1f : 0f);
+        else nativeButton(b.id, down);
+    }
 
     private boolean inDpad(float x, float y) {
         return Math.abs(x - dpad.cx) <= dpad.arm * 1.15f && Math.abs(y - dpad.cy) <= dpad.arm * 1.15f;
@@ -420,7 +431,7 @@ public final class TouchControlsView extends View {
     private static final String[] DPAD_ARROWS = {"▲", "▼", "◀", "▶"};
 
     private void releaseAll() {
-        for (Button b : allButtons()) if (b.down) { b.down = false; b.pointer = -1; if (!previewOnly) nativeButton(b.id, false); }
+        for (Button b : allButtons()) if (b.down) { b.down = false; b.pointer = -1; pressButton(b, false); }
         left.pointer = -1; right.pointer = -1; dpad.pointer = -1; setDpadDir(-1);
         resetStick(left); resetStick(right);
     }
@@ -494,7 +505,8 @@ public final class TouchControlsView extends View {
 
     private void drawButton(Canvas c, Button b, float a) {
         boolean face = b.id <= B_NORTH;
-        boolean shoulder = b.id == B_LSHOULDER || b.id == B_RSHOULDER;
+        boolean shoulder = b.id == B_LSHOULDER || b.id == B_RSHOULDER || b.id == T_LEFT || b.id == T_RIGHT;
+        boolean trigger = b.id == T_LEFT || b.id == T_RIGHT;
         boolean system = b.id == B_START || b.id == B_BACK || b.id == B_GUIDE;
         float press = b.down ? 1f : 0f;
         if (shoulder) {
@@ -502,9 +514,9 @@ public final class TouchControlsView extends View {
             float w = b.r * 2.4f, h = b.r * 1.15f;
             android.graphics.RectF rr = new android.graphics.RectF(b.cx - w / 2, b.cy - h / 2 + press * 2 * density, b.cx + w / 2, b.cy + h / 2 + press * 2 * density);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(Color.argb((int) (255 * a), 58, 58, 64));
+            paint.setColor(Color.argb((int) (255 * a), trigger ? 70 : 58, trigger ? 70 : 58, trigger ? 76 : 64));
             c.drawRoundRect(rr, h * 0.45f, h * 0.45f, paint);
-            paint.setColor(Color.argb((int) (255 * a), b.down ? 92 : 78, 78, 86));
+            paint.setColor(Color.argb((int) (255 * a), b.down ? 92 : (trigger ? 92 : 78), b.down ? 92 : (trigger ? 92 : 78), b.down ? 92 : (trigger ? 100 : 86)));
             c.drawRoundRect(new android.graphics.RectF(rr.left, rr.top, rr.right, rr.top + h * 0.55f), h * 0.45f, h * 0.45f, paint);
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(1.5f * density);
             paint.setColor(Color.argb((int) (170 * a), 150, 150, 158));
